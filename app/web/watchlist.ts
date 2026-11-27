@@ -312,12 +312,13 @@ class WatchlistView {
         for (const row of this.list.querySelectorAll<HTMLElement>('.wl-row')) row.classList.toggle('active', row.dataset.symbol === active);
     }
 
-    /** The tab strip: one button per tab, then rename and (when another tab is left) delete for the one on show. */
+    /** The tab grid: one block per tab, a new-tab block, then rename and (when another tab is left) delete for the one on show. */
     private renderTabs(): void {
         const tabs = this.doc.tabs.map((name) => {
             const on = name === this.activeTab;
             const btn = el('button', 'wl-tab' + (on ? ' on' : ''), name);
             btn.dataset.tab = name;
+            btn.title = name;
             btn.setAttribute('aria-pressed', String(on));
             btn.onclick = () => {
                 this.activeTab = name;
@@ -325,7 +326,7 @@ class WatchlistView {
             };
             return btn;
         });
-        const add = el('button', 'wl-icon-btn', '＋');
+        const add = el('button', 'wl-tab wl-tab-new', '＋');
         add.title = 'New tab';
         add.onclick = () => this.newTab();
         const actions = el('span', 'wl-tab-actions');
@@ -340,6 +341,15 @@ class WatchlistView {
             actions.append(del);
         }
         this.tabBar.replaceChildren(...tabs, add, actions);
+        // The grid scrolls once it hits its height cap; keep the tab on show inside it. Scrolled by
+        // hand because scrollIntoView would also scroll the panel and page around it.
+        const on = tabs.find((b) => b.classList.contains('on'));
+        if (on) {
+            const top = on.offsetTop - this.tabBar.offsetTop;
+            const pad = parseFloat(getComputedStyle(this.tabBar).paddingTop) || 0;
+            if (top - pad < this.tabBar.scrollTop) this.tabBar.scrollTop = top - pad;
+            else if (top + on.offsetHeight + pad > this.tabBar.scrollTop + this.tabBar.clientHeight) this.tabBar.scrollTop = top + on.offsetHeight + pad - this.tabBar.clientHeight;
+        }
     }
 
     private render(): void {

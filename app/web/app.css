@@ -118,45 +118,55 @@ body {
     background: var(--vela-hover, #2a2e39);
 }
 
+/* Wraps instead of scrolling sideways, so every tab stays one click away. Capped so a long
+   tab list cannot push the symbols out of the panel. */
 .wl-tabs {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    padding: 0 6px;
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 4px;
+    padding: 8px 10px;
+    max-height: 120px;
+    overflow-y: auto;
     border-bottom: 1px solid var(--vela-border, #2a2e39);
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-.wl-tabs::-webkit-scrollbar {
-    display: none;
 }
 .wl-tab {
-    flex: none;
-    background: none;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    padding: 8px 8px 7px;
+    min-width: 0;
+    height: 28px;
+    padding: 0 8px;
+    background: var(--vela-surface, #1e222d);
+    border: 1px solid var(--vela-border, #2a2e39);
+    border-radius: var(--vela-radius-sm, 4px);
     color: var(--vela-fg-muted, #868a96);
     font: inherit;
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     cursor: pointer;
 }
 .wl-tab:hover {
+    background: var(--vela-hover, #2a2e39);
     color: var(--vela-fg-bright, #fff);
 }
 .wl-tab.on {
+    background: rgba(41, 98, 255, 0.16);
+    border-color: var(--vela-accent, #2962ff);
     color: var(--vela-fg-bright, #fff);
-    border-bottom-color: var(--vela-accent, #2962ff);
+}
+.wl-tab-new {
+    background: none;
+    border-style: dashed;
+    font-size: 14px;
+    font-weight: 400;
 }
 .wl-tab-actions {
-    flex: none;
-    display: inline-flex;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     gap: 2px;
-    margin-left: auto;
-    padding-left: 4px;
+    height: 28px;
 }
 
 .wl-list {
