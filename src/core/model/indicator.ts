@@ -4,6 +4,7 @@ import type { Fill, Background, PriceLine } from './scene';
 import type { DrawingLine, DrawingBox, DrawingLabel, DrawingPolyline, DrawingLinefill, DrawingTable } from './drawings';
 import type { TradeExecution } from './trades';
 import type { InputSchema, InputValue } from './inputs';
+import type { MessageLike } from '../i18n/types';
 
 /** Declaration metadata from the Pine `indicator()` / `strategy()` call. */
 export interface IndicatorMeta {
@@ -43,6 +44,11 @@ export interface IndicatorModel {
      * `indicator(..., shorttitle=)`.
      */
     shorttitle?: string;
+    /** What the chart SHOWS for {@link title}, in its language (a native indicator's
+     *  translatable name). Absent ⇒ {@link title}. */
+    displayTitle?: MessageLike;
+    /** What the chart shows for {@link shorttitle}. Absent ⇒ {@link shorttitle}. */
+    displayShorttitle?: MessageLike;
     overlay: boolean;
     paneHint: PaneHint;
     /**
@@ -84,6 +90,20 @@ export interface IndicatorModel {
      * a moving average keep sharing the price scale).
      */
     ownScale?: boolean;
+    /**
+     * How this indicator's values normalize when its pane is in `'percent'` or
+     * `'indexed'` scale mode. `'pane'` (the default) uses the pane's master baseline
+     * (appropriate for studies in the main series' own price units, such as a moving
+     * average). `'own'` normalizes against this indicator's OWN first visible value
+     * (appropriate for an independent instrument overlaid for comparison, so both
+     * series start at 0% / 100 at the left edge of the visible window).
+     */
+    percentBaseline?: 'pane' | 'own';
+    /**
+     * When true, the renderer draws a colored last-value chip (with the series name)
+     * on the price axis for this indicator's primary visible price-scale series.
+     */
+    priceAxisLabel?: boolean;
     /**
      * Chart time (epoch ms) of the execution's FIRST bar. Index-aligned payloads —
      * dense series point/bar arrays and `bar_index` drawing coordinates — count from

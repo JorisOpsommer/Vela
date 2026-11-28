@@ -382,7 +382,7 @@ async function main(): Promise<void> {
     const provider = new ServerProvider({ onProviderLimit: showProviderLimit });
     const view = new TrendsView();
     registerSidePanel(trendsPanel(view));
-    registerDrawingAction({ id: 'trends-copy', label: 'Copy to my chart', icon: 'app-copy', run: (_ctx, drawings) => void view.copyDrawings(drawings) });
+    registerDrawingAction({ id: 'trends-copy', label: 'Copy to my chart', icon: 'app-copy', run: (_ctx, drawing) => void view.copyDrawings([drawing]) });
     registerWidgetAction({ id: 'trends-open', target: 'topbar', label: 'Open in my charts', icon: 'app-charts', iconOnly: true, order: 870, run: (ctx) => (location.href = `/?symbol=${encodeURIComponent(bare(ctx.symbol))}`) });
 
     const linked = new URLSearchParams(location.search).get('symbol');

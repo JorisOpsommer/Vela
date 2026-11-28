@@ -7,6 +7,7 @@ import type { DrawingSeriesGateway } from './series';
 import type { DrawingsOption } from './toolbar';
 import { getDrawingType } from './registry';
 import { buildToolbar } from './toolbar';
+import type { Translator } from '../i18n/types';
 import { DrawingStore } from './DrawingStore';
 import { DrawingHistory } from './DrawingHistory';
 import { createDrawing, deserializeDrawing } from './registry';
@@ -31,22 +32,6 @@ function factoryDefaults(d: Drawing): DrawingToolDefaults | undefined {
 }
 
 /** Optional seed for a programmatic {@link DrawingController.add}. */
-/**
- * A host action on the selection's toolbar — copy to another chart, send to a list, open a
- * detail view. `when` decides from the selected drawings whether it shows; `run` gets them
- * as plain records at click time.
- */
-export interface DrawingSelectionAction {
-    /** Stable id — a later list with the same id replaces it. */
-    id: string;
-    /** Tooltip and accessible name. */
-    label: string;
-    /** Icon id from the icon registry (`registerIcon`); absent = the label as text. */
-    icon?: string;
-    when?(drawings: readonly SerializedDrawing[]): boolean;
-    run(drawings: readonly SerializedDrawing[]): void;
-}
-
 /** Intents a view-only chart refuses: every one that would draw, change or remove a drawing. */
 const READ_ONLY_REFUSED = new Set<DrawingIntent['kind']>(['create', 'edit', 'edit-many', 'delete', 'reorder', 'template-save', 'template-remove', 'undo', 'redo', 'duplicate', 'clone', 'paste']);
 
@@ -78,11 +63,15 @@ export class DrawingController {
     private readonly history = new DrawingHistory();
     private readonly port: IDrawingsRendererPort | null;
     private readonly enabled: boolean;
+    /** The toolbar as last configured — re-read in the chart's language on {@link relocalize}. */
+    private toolbarOption: DrawingsOption | undefined;
     private activeTool: DrawingTypeKey | null = null;
     /** Mirror of the renderer's sticky magnet mode (the renderer default is 'off'). */
     private snapMode: SnapMode = 'off';
     /** When on, finishing a drawing leaves the tool armed (instead of one-shot disarm). */
     private stayInDrawingMode = false;
+    /** When on, the drawings belong to the chart's symbol: a switch to another one removes them. */
+    private clearOnSymbolChange = false;
     /** Mirror of the renderer-local mode (measure/eraser/none). */
     private mode: DrawingMode = null;
     /** FAVORITE tool types (insertion-ordered) — user prefs, not document data. */
@@ -100,13 +89,14 @@ export class DrawingController {
     private readonly idleLocks = new Map<string, ReturnType<typeof setTimeout>>();
     /** View-only: the user selects, the host alone draws and changes. */
     private readOnly: boolean;
-    private selectionActions: DrawingSelectionAction[] = [];
 
     constructor(
         renderer: IChartRenderer,
         private readonly events: TypedEventBus<VelaEventMap>,
         option: DrawingsOption | undefined,
         seriesGateway?: DrawingSeriesGateway,
+        /** The chart's translator: the toolbar reaches the renderer labelled in its language. */
+        private readonly i18n: () => Translator | null = () => null,
     ) {
         this.enabled = !!renderer.capabilities.userDrawings && !!renderer.userDrawingsPort;
         this.port = this.enabled ? renderer.userDrawingsPort! : null;
@@ -119,8 +109,10 @@ export class DrawingController {
         this.subs.push(this.events.on('drawing:created', ({ id }) => this.touchIdle([id])));
         this.subs.push(this.events.on('drawing:edited', ({ id, auto }) => { if (!auto) this.touchIdle([id]); }));
         this.subs.push(this.events.on('drawing:removed', ({ id }) => this.clearIdle(id)));
+        this.toolbarOption = option;
+        this.clearOnSymbolChange = typeof option === 'object' && option.clearOnSymbolChange === true;
         if (this.port) {
-            const { definition, visible } = buildToolbar(option);
+            const { definition, visible } = buildToolbar(option, this.i18n());
             this.port.setToolbar(definition);
             this.port.showToolbar(visible);
             if (seriesGateway) this.port.setSeriesGateway?.(seriesGateway);
@@ -315,7 +307,13 @@ export class DrawingController {
     }
 
     setToolbar(option: DrawingsOption): void {
-        this.port?.setToolbar(buildToolbar(option).definition);
+        this.toolbarOption = option;
+        this.port?.setToolbar(buildToolbar(option, this.i18n()).definition);
+    }
+
+    /** The chart's language changed: hand the renderer the toolbar relabelled in it. */
+    relocalize(): void {
+        this.port?.setToolbar(buildToolbar(this.toolbarOption, this.i18n()).definition);
     }
 
     /** Display (or clear) another chart's in-progress placement as a ghost — silently
@@ -337,20 +335,6 @@ export class DrawingController {
 
     isReadOnly(): boolean {
         return this.readOnly;
-    }
-
-    /** The host's actions for the selection's toolbar; replaces the previous list. */
-    setSelectionActions(actions: readonly DrawingSelectionAction[]): void {
-        this.selectionActions = [...actions];
-        this.pushSelectionActions();
-    }
-
-    /** The actions that apply to the current selection, as the renderer shows them. */
-    private pushSelectionActions(): void {
-        if (!this.port?.setSelectionActions) return;
-        const docs = this.resolve(this.selectedIds).map((d) => d.serialize());
-        const views = docs.length === 0 ? [] : this.selectionActions.filter((a) => !a.when || a.when(docs)).map((a) => ({ id: a.id, label: a.label, ...(a.icon ? { icon: a.icon } : {}) }));
-        this.port.setSelectionActions(views);
     }
 
     /** Push per-tool shortcut hints (pre-formatted display strings) to the toolbar flyouts. */
@@ -416,6 +400,29 @@ export class DrawingController {
     /** Delete several drawings as ONE undo step (the public face of {@link deleteMany}). */
     removeMany(ids: readonly string[]): void {
         this.deleteMany(ids);
+    }
+
+    /** Delete every drawing as ONE undo step. */
+    clear(): void {
+        this.deleteMany(this.store.serialize().drawings.map((d) => d.id));
+    }
+
+    /** Whether a symbol change empties the chart of its drawings (see {@link onSymbolChange}). */
+    getClearOnSymbolChange(): boolean {
+        return this.clearOnSymbolChange;
+    }
+
+    setClearOnSymbolChange(on: boolean): void {
+        this.clearOnSymbolChange = on;
+    }
+
+    /**
+     * The chart is switching to another symbol. With {@link setClearOnSymbolChange} on, its
+     * drawings belonged to the symbol it leaves: they go the way a replaced document does,
+     * with the undo history and no `drawing:removed`, since the user removed nothing.
+     */
+    onSymbolChange(): void {
+        if (this.clearOnSymbolChange && this.store.serialize().drawings.length > 0) this.replace(null, 'symbol');
     }
 
     setLocked(id: string, v: boolean): void {
@@ -487,13 +494,17 @@ export class DrawingController {
     undo(): void {
         if (this.readOnly) return;
         const next = this.history.undo(this.store.serialize());
-        if (next) this.restoreSnapshot(next);
+        if (!next) return;
+        this.restoreSnapshot(next);
+        this.events.emit('drawing:history', { action: 'undo' });
     }
 
     redo(): void {
         if (this.readOnly) return;
         const next = this.history.redo(this.store.serialize());
-        if (next) this.restoreSnapshot(next);
+        if (!next) return;
+        this.restoreSnapshot(next);
+        this.events.emit('drawing:history', { action: 'redo' });
     }
 
     canUndo(): boolean {
@@ -538,10 +549,17 @@ export class DrawingController {
     }
 
     fromJSON(doc: unknown): void {
+        this.replace(doc, 'load');
+    }
+
+    /** Put `doc` in place of every drawing and say so: nothing else tells a list, a count
+     *  or a store of drawings that the set under it changed. */
+    private replace(doc: unknown, cause: 'load' | 'symbol'): void {
         this.history.clear(); // a new document is a context switch — don't undo into the old one
         this.selectedIds = [];
         this.store.load(doc); // load() emits change → sync() when enabled
         this.rearmIdle();
+        this.events.emit('drawing:replaced', { cause });
     }
 
     destroy(): void {
@@ -607,8 +625,6 @@ export class DrawingController {
 
     /** Push the selection to the renderer and announce it (primary + the full list). */
     private announceSelection(): void {
-        // The actions first: the renderer builds the selection's toolbar from them.
-        this.pushSelectionActions();
         this.port?.setSelection(this.selectedIds);
         this.events.emit('drawing:selected', { id: this.selectedIds[0] ?? null, ids: [...this.selectedIds] });
     }
@@ -807,12 +823,6 @@ export class DrawingController {
             case 'paste':
                 this.paste();
                 break;
-            case 'selection-action': {
-                const action = this.selectionActions.find((a) => a.id === i.id);
-                const docs = this.resolve(i.ids).map((d) => d.serialize());
-                if (action && docs.length > 0) action.run(docs);
-                break;
-            }
         }
     }
 }

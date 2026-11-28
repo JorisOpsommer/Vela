@@ -9,6 +9,7 @@ import {
     invertWrite,
     paneScaleAt,
     priceAxisItems,
+    priceOnlyState,
     scaleChoiceOf,
     scaleWrites,
     settingsSectionOf,
@@ -16,7 +17,7 @@ import {
     type PaneScaleInfo,
     type PriceAxisState,
 } from '../src/widget/context-menu-model';
-import type { MenuItemDescriptor } from '../src/ui/components/menu';
+import type { MenuItemDescriptor } from '@luxalgo/vela-ui/dropdown-menu';
 import { TIMEZONES } from '../src/widget/timezones';
 
 function pane(id: string, kind: 'price' | 'study', top: number, height: number, extra: Partial<PaneScaleInfo> = {}): PaneScaleInfo {
@@ -30,6 +31,8 @@ const AXIS_STATE: PriceAxisState = {
     axisLabels: true,
     priceLabel: true,
     countdown: false,
+    indicatorValueLabels: true,
+    indicatorNameLabels: false,
     priceLine: true,
 };
 
@@ -101,7 +104,7 @@ describe('price-axis menu', () => {
             'More settings…',
         ]);
         expect(items.filter((i) => i.separatorBefore).map((i) => i.label)).toEqual(['Regular', 'Labels', 'More settings…']);
-        expect(items.find((i) => i.label === 'Labels')?.submenu?.map((i) => i.label)).toEqual(['Price axis labels', 'Last price label', 'Countdown to bar close']);
+        expect(items.find((i) => i.label === 'Labels')?.submenu?.map((i) => i.label)).toEqual(['Price axis labels', 'Last price label', 'Countdown to bar close', 'Indicator value labels', 'Indicator name labels']);
         expect(items.find((i) => i.label === 'Levels')?.submenu?.map((i) => i.id)).toEqual(['toggle:currentPriceLine']);
     });
 
@@ -112,12 +115,29 @@ describe('price-axis menu', () => {
         expect(items.filter((i) => i.id.startsWith('scale:') && i.checked).map((i) => i.id)).toEqual(['scale:indexed']);
     });
 
+    it('offers "Scale price chart only" right under auto on the price scale, checked when on', () => {
+        const off = priceAxisItems({ ...AXIS_STATE, priceOnly: false });
+        expect(off.map((i) => i.label).slice(0, 3)).toEqual(['Auto (fits data to screen)', 'Scale price chart only', 'Invert scale']);
+        expect(off.find((i) => i.id === 'price-only')?.checked).toBe(false);
+        expect(priceAxisItems({ ...AXIS_STATE, priceOnly: true }).find((i) => i.id === 'price-only')?.checked).toBe(true);
+    });
+
+    it('"Scale price chart only" belongs to the price scale: a study pane\'s axis does not offer it', () => {
+        expect(priceOnlyState(null, true)).toBe(true);
+        expect(priceOnlyState(pane('price', 'price', 0, 100), false)).toBe(false);
+        expect(priceOnlyState(pane('p2', 'study', 0, 100), true)).toBeUndefined();
+        const study = priceAxisItems({ ...AXIS_STATE, priceOnly: priceOnlyState(pane('p2', 'study', 0, 100), true) });
+        expect(study.some((i) => i.id === 'price-only')).toBe(false);
+    });
+
     it('the submenu toggles mirror the label/level feature states', () => {
         const items = priceAxisItems({ ...AXIS_STATE, axisLabels: false, countdown: true, priceLine: false });
         const labels = items.find((i) => i.id === 'labels')!.submenu!;
         expect(labels.find((i) => i.id === 'toggle:axisLabels')?.checked).toBe(false);
         expect(labels.find((i) => i.id === 'toggle:priceLabel')?.checked).toBe(true);
         expect(labels.find((i) => i.id === 'toggle:countdown')?.checked).toBe(true);
+        expect(labels.find((i) => i.id === 'toggle:indicatorValueLabels')?.checked).toBe(true);
+        expect(labels.find((i) => i.id === 'toggle:indicatorNameLabels')?.checked).toBe(false);
         expect(items.find((i) => i.id === 'levels')!.submenu![0]!.checked).toBe(false);
     });
 });
@@ -180,7 +200,7 @@ describe('contributed rows sort together with the built-in ones', () => {
     it('every built-in row has a documented rank', () => {
         const zones = {
             body: BODY,
-            'price-axis': priceAxisItems(AXIS_STATE),
+            'price-axis': priceAxisItems({ ...AXIS_STATE, priceOnly: false }),
             'time-axis': timeAxisItems('Etc/UTC'),
         } as const;
         for (const [zone, items] of Object.entries(zones) as Array<[keyof typeof zones, MenuItemDescriptor[]]>) {

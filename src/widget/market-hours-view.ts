@@ -5,7 +5,7 @@
 import type { MarketStatus } from './statusline';
 import type { MarketHoursArc, MarketHoursCard, SessionPart } from './market-hours';
 import { SESSION_PRE, SESSION_POST, SESSION_OFF } from '../core/palette';
-import { injectStyles } from '../ui/styles';
+import { injectStyles } from '@luxalgo/vela-ui/styles';
 
 /** Session ink: open wears the theme's up color; the other sessions are meaning
  *  constants from the palette (amber pre, sky post and extended, gray closed/holiday). */

@@ -1,11 +1,10 @@
-// View-only drawings and host selection actions: the core refuses every user edit on a
-// read-only chart (whatever the renderer sends), keeps the host's own API working, and
-// offers the host's actions for exactly the selections they apply to.
+// View-only drawings: the core refuses every user edit on a read-only chart (whatever the
+// renderer sends) and keeps the host's own API working.
 import { describe, expect, it, vi } from 'vitest';
 import { TypedEventBus } from '../src/core/events/EventBus';
 import type { VelaEventMap } from '../src/core/events/types';
 import { DrawingController } from '../src/core/drawings/DrawingController';
-import { buildToolbar, type DrawingActionView, type DrawingIntent, type IDrawingsRendererPort, type SerializedDrawing } from '../src/core/drawings';
+import { buildToolbar, type DrawingIntent, type IDrawingsRendererPort, type SerializedDrawing } from '../src/core/drawings';
 import type { IChartRenderer } from '../src/core/ports/IChartRenderer';
 
 class Port implements IDrawingsRendererPort {
@@ -13,7 +12,6 @@ class Port implements IDrawingsRendererPort {
     visible: boolean | null = null;
     tool: string | null = null;
     readOnly: boolean | null = null;
-    actions: DrawingActionView[][] = [];
     selection: string[] = [];
     private cb: ((i: DrawingIntent) => void) | null = null;
     setToolbar(): void {}
@@ -31,9 +29,6 @@ class Port implements IDrawingsRendererPort {
     }
     setReadOnly(on: boolean): void {
         this.readOnly = on;
-    }
-    setSelectionActions(a: readonly DrawingActionView[]): void {
-        this.actions.push([...a]);
     }
     openSettings(): void {}
     onDrawingIntent(cb: (i: DrawingIntent) => void): () => void {
@@ -138,34 +133,5 @@ describe('view-only drawings', () => {
         } finally {
             vi.useRealTimers();
         }
-    });
-});
-
-const last = <T>(xs: readonly T[]): T => xs[xs.length - 1]!;
-
-describe('selection actions', () => {
-    it('offers each action for the selections it applies to, and runs it with the selected drawings', () => {
-        const { port, ctrl } = setup();
-        const a = ctrl.add('box', { anchors: box('a').anchors })!;
-        const t = ctrl.add('trendline', { anchors: box('t').anchors })!;
-        const ran: string[][] = [];
-        ctrl.setSelectionActions([
-            { id: 'copy', label: 'Copy to my chart', icon: 'copy', run: (docs) => ran.push(docs.map((d) => d.type)) },
-            { id: 'boxes', label: 'Boxes only', when: (docs) => docs.every((d) => d.type === 'box'), run: () => ran.push(['boxes']) },
-        ]);
-        expect(last(port.actions)).toEqual([]); // nothing selected
-        port.fire({ kind: 'select', ids: [a.id] });
-        expect(last(port.actions)).toEqual([
-            { id: 'copy', label: 'Copy to my chart', icon: 'copy' },
-            { id: 'boxes', label: 'Boxes only' },
-        ]);
-        port.fire({ kind: 'select', ids: [a.id, t.id] });
-        expect(last(port.actions).map((x) => x.id)).toEqual(['copy']);
-        port.fire({ kind: 'selection-action', id: 'copy', ids: [a.id, t.id] });
-        expect(ran).toEqual([['box', 'trendline']]);
-        // An unknown action, or drawings that are gone, run nothing.
-        port.fire({ kind: 'selection-action', id: 'nope', ids: [a.id] });
-        port.fire({ kind: 'selection-action', id: 'copy', ids: ['gone'] });
-        expect(ran).toHaveLength(1);
     });
 });

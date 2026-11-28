@@ -1,3 +1,4 @@
+import { beginPlotFrame, pinPlotCanvas } from '../core/plotDirection';
 // The catch-up band: while a chart shows bars its source already held and the newest
 // stretch is still on its way, the plot from the last held bar to the right edge carries a
 // soft shimmer, faint ghost candles in the slots still to come, and a pulsing dot on the
@@ -46,7 +47,7 @@ export class ProvisionalBand {
         this.el.className = 'vela-provisional'; // stable hook for probes and host styling
         this.el.setAttribute('aria-hidden', 'true');
         Object.assign(this.el.style, { position: 'absolute', top: '0', left: '0', width: '0', height: '0', overflow: 'hidden', pointerEvents: 'none', display: 'none' });
-        this.ghosts = doc.createElement('canvas');
+        this.ghosts = pinPlotCanvas(doc.createElement('canvas'));
         Object.assign(this.ghosts.style, { position: 'absolute', top: '0', left: '0', pointerEvents: 'none' });
         this.shimmer = doc.createElement('div');
         Object.assign(this.shimmer.style, { position: 'absolute', top: '0', bottom: '0', left: '0', width: '45%', pointerEvents: 'none' });
@@ -170,7 +171,7 @@ export class ProvisionalBand {
         c.style.height = `${Math.round(g.height)}px`;
         const ctx = c.getContext('2d');
         if (!ctx) return;
-        ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
+        beginPlotFrame(ctx, g.dpr);
         ctx.clearRect(0, 0, width, g.height);
         if (g.closeY == null || g.pitch < 2) return;
         // The band may start left of the plot (scrolled): slots stay on the bar grid.

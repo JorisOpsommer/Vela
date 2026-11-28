@@ -7,7 +7,7 @@
 // the top). The stop sits at the screen's bottom edge, so there is almost no room to
 // slide down: a finger held past its starting point keeps the drum rolling toward
 // shorter timeframes until it comes back up.
-import { injectStyles } from '../ui/styles';
+import { injectStyles } from '@luxalgo/vela-ui/styles';
 import { parseTimeframe, timeframeLabel, timeframeMs } from './timeframe';
 
 const STYLE_ID = 'vela-widget-tf-wheel';

@@ -83,6 +83,32 @@ describe('CachingDataFeed', () => {
         expect(cached[cached.length - 1]!.time).toBeLessThan(r1[r1.length - 1]!.time);
     });
 
+    it('charts loading the same series at the same time share one request', async () => {
+        const { feed, cf } = setup(600);
+        const [a, b, c, d] = await Promise.all([cf.load(CFG), cf.load(CFG), cf.load(CFG), cf.load(CFG)]);
+
+        expect(feed.loadCalls).toBe(1);
+        for (const r of [b, c, d]) expect(r).toEqual(a);
+        a[0]!.close = -1; // each chart gets its own copy
+        expect(b[0]!.close).not.toBe(-1);
+    });
+
+    it('charts returning to a cached series at the same time share one tail request', async () => {
+        const { feed, cf } = setup(600);
+        await cf.load(CFG);
+        const [a, b] = await Promise.all([cf.load(CFG), cf.load(CFG)]);
+
+        expect(feed.loadCalls).toBe(1);
+        expect(feed.rangeCalls).toBe(1);
+        expect(b).toEqual(a);
+    });
+
+    it('loads of different depths or series do not share', async () => {
+        const { feed, cf } = setup(600);
+        await Promise.all([cf.load(CFG), cf.load({ ...CFG, bars: 300 }), cf.load({ ...CFG, timeframe: '15' })]);
+        expect(feed.loadCalls).toBe(3);
+    });
+
     it('a re-run (same N) fetches ONLY the tail via loadRange — no second full load', async () => {
         const { feed, cf } = setup(600);
         await cf.load(CFG);
@@ -326,6 +352,18 @@ describe('CachingDataFeed', () => {
         // nothing we send omits the limit.
         expect(feed.ranges.length).toBeGreaterThan(0);
         expect(feed.ranges.every((r) => r.limit != null)).toBe(true);
+    });
+
+    it('a counted-month secondary series is sized in months: one right-sized fetch, no page walk', async () => {
+        const QUARTER = 90 * 86_400_000;
+        const feed = new FakeFeed(80, 1_100_000_000_000, QUARTER); // 20 years of quarterly bars
+        const cf = new CachingDataFeed(feed, new BarStore());
+        const first = 1_100_000_000_000;
+        const r = await cf.loadRange({ ...CFG, symbol: 'GDP', timeframe: '3M' }, { from: first, to: first + 79 * QUARTER });
+        expect(r.length).toBe(80);
+        // Read as 3 MINUTES, the 20-year span looked like millions of bars and paged in 10,000s.
+        expect(feed.ranges.length).toBe(1);
+        expect(feed.ranges[0]!.limit).toBeLessThan(200);
     });
 
     it('secondary series survive a same-symbol re-run, dropped on chart-symbol change', async () => {

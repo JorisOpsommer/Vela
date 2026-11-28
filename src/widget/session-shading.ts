@@ -15,6 +15,7 @@ import type { MarketSession } from '../core/options';
 import type { VisibleRange } from '../core/ports/IChartRenderer';
 import type { SymbolInfo } from '../core/ports/MarketDataFeed';
 import type { CalendarWindow } from './market-status';
+import { isVariableDurationTimeframe } from '../data/timeframe';
 import { timeframeMs } from './timeframe';
 
 /** The `sessionZones` feature payload: `[start, end)` epoch-ms bands per phase.
@@ -94,7 +95,9 @@ export function parseSessionSpec(si: SymbolInfo | undefined): SessionSpec | null
 const dtfCache = new Map<string, Intl.DateTimeFormat | null>();
 
 /** Cached civil-time formatter for `tz` (constructing one is the expensive part);
- *  null when the timezone name is bogus — no shading beats wrong shading. */
+ *  null when the timezone name is bogus — no shading beats wrong shading. Pinned to en-US
+ *  whatever the chart's locale: its parts are parsed and its weekday compared to `'Sun'`,
+ *  `'Sat'` and `'Fri'`, never shown. */
 function civilFormatter(tz: string): Intl.DateTimeFormat | null {
     const cached = dtfCache.get(tz);
     if (cached !== undefined) return cached;
@@ -235,7 +238,7 @@ export class SessionShadingTracker {
         this.covered = null;
         this.session = opts.session;
         const tfMs = timeframeMs(opts.timeframe);
-        this.intraday = Number.isFinite(tfMs) && tfMs < DAY_MS;
+        this.intraday = isVariableDurationTimeframe(opts.timeframe) || (Number.isFinite(tfMs) && tfMs < DAY_MS);
         this.lastRange = opts.range;
         void data
             .symbolInfo(symbol)

@@ -1,4 +1,4 @@
-import type { DrawingController, AddInit, DrawingSelectionAction } from './drawings/DrawingController';
+import type { DrawingController, AddInit } from './drawings/DrawingController';
 import type { Drawing, DrawingTypeKey, SerializedDrawing } from './drawings/Drawing';
 import type { DrawingsDocument } from './drawings/document';
 import type { SnapMode } from './drawings/geometry';
@@ -89,8 +89,8 @@ export class DrawingsControl {
         return this;
     }
 
-    /** View-only drawings (`true`): the user can select them — and use the actions from
-     *  {@link setSelectionActions} — but not draw, move, restyle, delete or unlock them; the
+    /** View-only drawings (`true`): the user can select them — and use the host's drawing
+     *  actions — but not draw, move, restyle, delete or unlock them; the
      *  toolbar hides, any armed tool disarms, and undo/redo do nothing. Your own calls
      *  (`add`, `update`, `remove`, `fromJSON`) keep working. The same as
      *  `drawings: { readOnly: true }` at construction. */
@@ -102,16 +102,6 @@ export class DrawingsControl {
     /** Whether the drawings are view-only (see {@link setReadOnly}). */
     isReadOnly(): boolean {
         return this.ctrl.isReadOnly();
-    }
-
-    /** Your own buttons on the toolbar of a selected drawing — "copy to my chart", "send
-     *  to a list". Each shows when its `when(drawings)` passes (always, without one) and its
-     *  `run(drawings)` receives the selected drawings as plain records. Replaces the previous
-     *  list; `[]` removes them. In a workspace or widget, `registerDrawingAction` from the
-     *  plugin SDK sets these for every chart. */
-    setSelectionActions(actions: readonly DrawingSelectionAction[]): this {
-        this.ctrl.setSelectionActions(actions);
-        return this;
     }
 
     /** Display another chart's in-progress placement as a GHOST at reduced opacity
@@ -150,6 +140,27 @@ export class DrawingsControl {
     removeMany(ids: readonly string[]): this {
         this.ctrl.removeMany(ids);
         return this;
+    }
+
+    /** Remove every drawing as one undo step, locked ones included. */
+    clear(): this {
+        this.ctrl.clear();
+        return this;
+    }
+
+    /**
+     * Make the drawings belong to the chart's symbol: switching to another symbol removes
+     * them all, as the switch starts, with the undo history; `drawing:replaced` stands in
+     * for a `drawing:removed` per drawing. A timeframe or session change keeps them. Off by
+     * default; the `drawings` option's `clearOnSymbolChange` sets it at construction.
+     */
+    setClearOnSymbolChange(on: boolean): this {
+        this.ctrl.setClearOnSymbolChange(on);
+        return this;
+    }
+
+    getClearOnSymbolChange(): boolean {
+        return this.ctrl.getClearOnSymbolChange();
     }
 
     lock(id: string, v = true): this {
