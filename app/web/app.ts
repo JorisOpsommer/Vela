@@ -13,6 +13,7 @@ import { showProviderLimit } from './lib/toast';
 import { startDataNotices } from './lib/data-notices';
 import { startMarketBell } from './lib/market-bell';
 import { INBOX_KEY, startDrawingInbox } from './lib/drawing-inbox';
+import { followChartInUrl, readLinkedChart } from './lib/url-state';
 import './app.css';
 
 const WORKSPACE_KEY = 'workspace';
@@ -68,12 +69,12 @@ async function main(): Promise<void> {
     });
     // Another device saved this account's workspace (a chart, its drawings, a layout): show it here too.
     storage.onRemote(WORKSPACE_KEY, (value) => ws.applyState(decodeState(value)));
-    // Links from the Insights page open a symbol: /?symbol=NVDA.
-    const linked = new URLSearchParams(location.search).get('symbol');
-    if (linked && /^[A-Za-z0-9.:^=/ -]{1,40}$/.test(linked)) {
-        ws.active.setSymbol(linked);
-        history.replaceState(null, '', '/');
-    }
+    // The address names the chart on show (`/?symbol=NVDA&tf=D`): a reload, a shared link or a
+    // link from another page opens it, and every switch after that rewrites it.
+    const linked = readLinkedChart(location.search);
+    if (linked.symbol && linked.symbol !== ws.active.symbol) ws.active.setSymbol(linked.symbol);
+    if (linked.timeframe && linked.timeframe !== ws.active.timeframe) ws.active.setTimeframe(linked.timeframe);
+    followChartInUrl(ws);
     startTracker(ws);
     startDrawingInbox(ws, storage);
     void startDataNotices(ws, provider);

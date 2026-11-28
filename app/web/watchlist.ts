@@ -10,6 +10,7 @@ import { track } from './lib/tracker';
 import { symbolGlyph } from './lib/symbol-glyph';
 import { moveWatchSymbol, type WatchSlot } from './lib/watchlist-move';
 import { DEFAULT_TAB, settleTabs } from './lib/watchlist-tabs';
+import { browserStore, prefersQuote, recallQuotes, rememberQuotes } from './lib/quote-memory';
 
 export interface WatchGroup {
     name: string;
@@ -147,6 +148,8 @@ class WatchlistView {
         private readonly provider: ServerProvider,
     ) {
         body.classList.add('wl');
+        // Last visit's prices first, greyed as cached: the rows are never blank while the server answers.
+        for (const q of recallQuotes(browserStore())) this.quotes.set(q.symbol, q);
         const resetBtn = el('button', 'wl-icon-btn', '⟲');
         resetBtn.title = 'Restore the default watchlist';
         resetBtn.onclick = () => void this.reset();
@@ -239,7 +242,8 @@ class WatchlistView {
         const r = await api<{ quotes: QuoteRow[] }>(`/api/quotes?cache=only&symbols=${encodeURIComponent(syms.join(','))}`).catch(() => null);
         if (!r || this.liveSeen || r.quotes.length === 0) return;
         for (const q of r.quotes) {
-            if (this.quotes.has(q.symbol)) continue;
+            // The server's cache replaces the browser's copy when it is as new or newer.
+            if (!prefersQuote(this.quotes.get(q.symbol), q)) continue;
             this.quotes.set(q.symbol, q);
             this.paintQuote(q);
         }
@@ -265,6 +269,7 @@ class WatchlistView {
                 this.quotes.set(q.symbol, q);
                 this.paintQuote(q, prev);
             }
+            if (r.quotes.length > 0) rememberQuotes(browserStore(), this.quotes.values());
         } catch {
             // Keep the last prices on a transient failure.
         }
