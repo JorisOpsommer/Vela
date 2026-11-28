@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import type { AppConfig } from './config';
 import { openDb, type Db } from './db';
+import { startBackups } from './backup';
 import { AuthService } from './auth/service';
 import { SecretBox } from './auth/secret-box';
 import { Catalog, loadTickerConfig } from './market/catalog';
@@ -42,6 +43,7 @@ export interface Log {
 
 export function createServices(config: AppConfig, log: Log): Services {
     const db = openDb(config.dataDir);
+    startBackups(db, config.dataDir, log);
     const auth = new AuthService(db, new SecretBox(config.sessionSecret), config.sessionTtlMs);
 
     const alpaca = config.alpaca ? new AlpacaBridge(config.alpaca) : undefined;

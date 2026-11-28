@@ -1,6 +1,7 @@
 // Runtime configuration, read once from the environment. Secrets never leave the
 // server: the browser only ever talks to this process.
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export interface AppConfig {
     port: number;
@@ -31,7 +32,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     const secret = str(env.ALPACA_API_SECRET_KEY);
     const adminUser = str(env.ADMIN_USERNAME);
     const adminPass = str(env.ADMIN_PASSWORD);
-    const here = path.dirname(new URL(import.meta.url).pathname);
+    // fileURLToPath, not URL.pathname: on Windows the latter keeps a leading slash before the drive.
+    const here = path.dirname(fileURLToPath(import.meta.url));
     return {
         port: Number(env.PORT ?? 8080),
         host: env.HOST ?? '0.0.0.0',

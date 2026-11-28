@@ -145,8 +145,11 @@ docker compose exec app node dist/server/cli.js reset-2fa <username>
 `reset-password` prints a one-time password and re-enables the account. Use it if you lock
 yourself out.
 
-**Backups.** Everything lives in the `vela-data` volume (`vela.sqlite` plus a cache). Back it up
-with the stack stopped, or copy it live with SQLite's backup command:
+**Backups.** Everything lives in the `vela-data` volume (`vela.sqlite` plus a cache). The app
+writes a snapshot of `vela.sqlite` once a day to `/data/backups/vela-YYYY-MM-DD.sqlite` and keeps
+the newest seven. They sit in the same volume, so they protect against a bad change or a broken
+update, not against losing the disk: copy them off the machine too. To take one now, or to back
+up with the stack stopped, use SQLite's backup command:
 
 ```bash
 docker compose exec app node -e "require('node:sqlite').backup(new (require('node:sqlite').DatabaseSync)('/data/vela.sqlite'), '/data/backup.sqlite')"
@@ -155,6 +158,9 @@ docker compose exec app node -e "require('node:sqlite').backup(new (require('nod
 ```bash
 docker compose cp app:/data/backup.sqlite ./vela-backup.sqlite
 ```
+
+To restore, stop the stack, put the snapshot in place of `/data/vela.sqlite` (and remove
+`vela.sqlite-wal` and `vela.sqlite-shm` beside it), then start the stack again.
 
 `vela.sqlite` also keeps the daily options history (open interest by strike, implied
 volatility): Alpaca serves only the current day, so it can't be fetched again.

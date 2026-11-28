@@ -1,6 +1,7 @@
 // Bundles the server (and the Vela sources it reuses) into dist/server. npm packages
 // stay external and resolve from node_modules at runtime.
 import { build } from 'esbuild';
+import { pathToFileURL } from 'node:url';
 
 export const serverBuild = {
     entryPoints: { index: 'server/index.ts', cli: 'server/cli.ts' },
@@ -14,4 +15,4 @@ export const serverBuild = {
     logLevel: 'info',
 };
 
-if (import.meta.url === `file://${process.argv[1]}`) await build(serverBuild);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await build(serverBuild);

@@ -90,7 +90,9 @@ describe('RelatedMap', () => {
             const mixed = related.suggest(new Map([['AAPL', 1], ['XOM', 1], ['BTCUSD', 1]]), new Set(), 9, seeded(seed));
             expect(new Set(mixed.map((x) => x.sector)).size).toBeGreaterThanOrEqual(3);
             const semis = related.suggest(new Map([['NVDA', 3], ['AMD', 2]]), new Set(), 8, seeded(seed));
-            expect(semis.slice(0, 4).some((x) => ['AVGO', 'TSM', 'ARM', 'MRVL', 'INTC', 'SMCI'].includes(x.symbol))).toBe(true);
+            // A direct peer of a held name leads (both lists come from the map itself).
+            const peers = new Set([...related.get('NVDA')!.p, ...related.get('AMD')!.p]);
+            expect(semis.slice(0, 4).some((x) => peers.has(x.symbol))).toBe(true);
         }
     });
 });
