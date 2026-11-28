@@ -135,6 +135,31 @@ export function bucketStart(tf: Timeframe, t: number, timeZone: string, anchorMs
     return zonedMidnight(timeZone, Math.floor(start / 12), start % 12, 1);
 }
 
+/**
+ * Fold intraday bars into trading days at local midnight, the grouping the intraday charts
+ * show. A session that opens on a weekend (a future's Sunday evening) joins the Monday after,
+ * so a daily chart never grows a weekend candle.
+ */
+export function foldTradingDays(bars: readonly OHLCV[], timeZone: string): OHLCV[] {
+    const out: OHLCV[] = [];
+    let cur: OHLCV | null = null;
+    for (const b of bars) {
+        const p = localParts(timeZone, b.time);
+        const skip = p.wd === 6 ? 2 : p.wd === 0 ? 1 : 0;
+        const key = zonedMidnight(timeZone, p.y, p.m, p.d + skip);
+        if (!cur || cur.time !== key) {
+            cur = { time: key, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? 0 };
+            out.push(cur);
+        } else {
+            cur.high = Math.max(cur.high, b.high);
+            cur.low = Math.min(cur.low, b.low);
+            cur.close = b.close;
+            cur.volume = (cur.volume ?? 0) + (b.volume ?? 0);
+        }
+    }
+    return out;
+}
+
 /** Fold ascending bars into `tf` buckets (time = bucket open). Volume sums; a bar whose
  *  volume is unknown contributes nothing. */
 export function aggregate(bars: readonly OHLCV[], tf: Timeframe, timeZone: string, anchorMs = 0): OHLCV[] {
@@ -155,12 +180,16 @@ export function aggregate(bars: readonly OHLCV[], tf: Timeframe, timeZone: strin
     return out;
 }
 
-/** Sort by open-time, drop duplicates (later wins), drop non-finite rows. */
+/** Sort by open-time, drop duplicates (later wins), drop non-finite rows, and widen a
+ *  high or low that does not contain the open and close (a source that mixes a stale open
+ *  into a fresh range would otherwise draw an impossible candle). */
 export function normalizeBars(bars: readonly OHLCV[]): OHLCV[] {
     const byTime = new Map<number, OHLCV>();
     for (const b of bars) {
         if (![b.time, b.open, b.high, b.low, b.close].every(Number.isFinite)) continue;
-        byTime.set(b.time, b);
+        const high = Math.max(b.high, b.open, b.close);
+        const low = Math.min(b.low, b.open, b.close);
+        byTime.set(b.time, high === b.high && low === b.low ? b : { ...b, high, low });
     }
     return [...byTime.values()].sort((a, b) => a.time - b.time);
 }

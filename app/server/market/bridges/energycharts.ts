@@ -104,7 +104,11 @@ export class EnergyChartsBridge implements Bridge {
             const bars = await this.getBars(zone, { unit: 'minute', n: 15 }, { from: now - 2 * DAY_MS, to: now }).catch(() => []);
             const cur = bars[bars.length - 1];
             if (!cur) continue;
-            const prev = [...bars].reverse().find((b) => b.time <= cur.time - DAY_MS);
+            // The change runs from yesterday's close (its last delivery slot), the close the
+            // daily candle shows, not from the same slot a day earlier: power swings through
+            // the day, and that made the watchlist's change jump by tens of percent per hour.
+            const today = localDate(TZ, cur.time);
+            const prev = [...bars].reverse().find((b) => localDate(TZ, b.time) < today);
             out.set(zone, { price: cur.close, prevClose: prev?.close ?? null, time: cur.time });
         }
         return out;

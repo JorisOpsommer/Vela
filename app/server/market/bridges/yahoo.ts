@@ -3,8 +3,8 @@
 // the request rate is kept low.
 import type { Bridge, BarRequest, CatalogEntry, ExtendedQuote, OHLCV, Quote } from '../types';
 import { UpstreamError } from '../types';
-import { TokenBucket, TtlCache, fetchJson } from '../limits';
-import { aggregate, clip, localDate, localMidnight, localTimeOfDay, nominalMs, normalizeBars, type Timeframe } from '../timeframes';
+import { BackgroundYield, TokenBucket, TtlCache, fetchJson } from '../limits';
+import { aggregate, clip, foldTradingDays, localDate, localMidnight, localTimeOfDay, nominalMs, normalizeBars, type Timeframe } from '../timeframes';
 
 interface ChartResponse {
     chart: {
@@ -32,6 +32,8 @@ const HOSTS = ['https://query1.finance.yahoo.com', 'https://query2.finance.yahoo
 // A full browser UA string without browser cookies is throttled; the bare token is not.
 const UA = 'Mozilla/5.0';
 const DAY_MS = 86_400_000;
+/** How far back a future's daily bars are rebuilt from its hourly bars (Yahoo serves 60m for 729 days). */
+const FUTURES_HOURLY_SPAN_MS = 720 * DAY_MS;
 /** Extended-hours intraday bars fold from the 04:00 New York tape open. */
 const EXTENDED_ANCHOR_MS = 4 * 3_600_000;
 /** An extended quote younger than this is not fetched again. */
@@ -118,7 +120,9 @@ export class YahooBridge implements Bridge {
     }
 
     async getBars(ticker: string, tf: Timeframe, req: BarRequest, entry: CatalogEntry): Promise<OHLCV[]> {
-        const plan = yahooPlan(tf);
+        // A future's weeks and months fold from its days, so they follow the same contract.
+        const futures = entry.class === 'futures';
+        const plan = yahooPlan(futures && (tf.unit === 'week' || tf.unit === 'month') ? { unit: 'day', n: 1 } : tf);
         const now = Date.now();
         const to = Math.min(req.to ?? now, now);
         const extended = req.session === 'extended' && (entry.class === 'stock' || entry.class === 'etf') && plan.base.unit === 'minute';
@@ -144,9 +148,33 @@ export class YahooBridge implements Bridge {
             else if (tf.unit !== 'minute') bars = aggregate(bars, tf, tz);
         } else {
             bars = aggregate(bars, plan.base, tz);
+            if (futures) bars = await this.alignFuturesDays(ticker, bars, tz, from, to, entry);
             if (plan.base.unit !== tf.unit || plan.base.n !== tf.n) bars = aggregate(bars, tf, tz);
         }
         return clip(bars, { from: req.from, to: req.to, limit: req.limit });
+    }
+
+    /**
+     * A future's daily bars rebuilt from its hourly bars where those reach. Yahoo's continuous
+     * daily and intraday series move to the next contract on different days, so without this
+     * a daily chart and a 4h chart of the same days can show different contracts (natural gas
+     * differed by about 10% across a roll). Older days keep the daily series.
+     */
+    private async alignFuturesDays(ticker: string, daily: OHLCV[], tz: string, from: number, to: number, entry: CatalogEntry): Promise<OHLCV[]> {
+        const start = Math.max(from, Date.now() - FUTURES_HOURLY_SPAN_MS);
+        if (start >= to) return daily;
+        let hourly: OHLCV[];
+        try {
+            hourly = await this.getBars(ticker, { unit: 'minute', n: 60 }, { from: start, to }, entry);
+        } catch (err) {
+            if (err instanceof BackgroundYield) throw err;
+            return daily;
+        }
+        const days = foldTradingDays(hourly, tz);
+        // The window's first day may begin mid-session: the daily series keeps that one.
+        const cut = days[1]?.time;
+        if (cut == null) return daily;
+        return normalizeBars([...daily.filter((b) => b.time < cut), ...days.filter((b) => b.time >= cut)]);
     }
 
     private fetchChunk(ticker: string, plan: Plan, from: number, to: number, extended = false): Promise<{ tz: string | null; bars: OHLCV[] }> {

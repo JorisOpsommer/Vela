@@ -18,6 +18,9 @@ const TIMINGS_KEEP = 50_000;
 const EVENTS_KEEP = 500;
 const RUNS_KEEP = 200;
 
+/** Timeframes of a day or longer (`D`, `1D`, `W`, `3M` …): their bars are stamped at a local midnight. */
+const SESSION_TF = /^[0-9]*[DWM]$/;
+
 export interface SeriesMeta {
     symbol: string;
     tf: string;
@@ -191,6 +194,14 @@ export class CacheStore {
                     this.db.prepare('DELETE FROM bars WHERE key = ?').run(key);
                     contiguous = false;
                 }
+            }
+            // A day-or-longer answer is the whole truth for the span it covers. A bar stored in
+            // that span under another time is the same period stamped differently (a clock
+            // change moved local midnight), and keeping it would draw the period twice.
+            if (contiguous && SESSION_TF.test(meta.tf)) {
+                const fresh = new Set(bars.map((b) => b.time));
+                const del = this.db.prepare('DELETE FROM bars WHERE key = ? AND time = ?');
+                for (const s of this.bars(key, { from: first, to: last })) if (!fresh.has(s.time)) del.run(key, s.time);
             }
             const ins = this.db.prepare('INSERT INTO bars (key, time, open, high, low, close, volume) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(key, time) DO UPDATE SET open = excluded.open, high = excluded.high, low = excluded.low, close = excluded.close, volume = excluded.volume');
             for (const b of bars) ins.run(key, b.time, b.open, b.high, b.low, b.close, b.volume ?? null);
