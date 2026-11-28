@@ -5,15 +5,19 @@
 FROM node:24.19.0-slim AS build
 WORKDIR /repo
 
-# Library dependencies (the web bundle imports Vela straight from src/).
+# Library dependencies (the web bundle imports Vela straight from src/). The UI kit is a
+# workspace package that Vela imports from its built output, so it is built here too.
 COPY package.json package-lock.json ./
+COPY packages/vela-ui packages/vela-ui
+COPY scripts/flatten-css.mjs scripts/
+COPY tsconfig.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
+RUN npm run build -w @luxalgo/vela-ui
 
 # App dependencies.
 COPY app/package.json app/package-lock.json app/
 RUN cd app && npm ci --no-audit --no-fund
 
-COPY tsconfig.json ./
 COPY src src
 COPY app app
 RUN cd app && npm run build && npm prune --omit=dev --no-audit --no-fund
