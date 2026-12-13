@@ -209,7 +209,7 @@ async function renderActivity(): Promise<void> {
 }
 
 async function renderBridges(): Promise<void> {
-    const labels: Record<string, string> = { alpaca: 'Alpaca (US stocks, crypto)', finnhub: 'Finnhub (live trades, logos)', yahoo: 'Yahoo Finance (indices, futures, FX)', coinbase: 'Coinbase (crypto)', energycharts: 'Energy-Charts (Belgian power)' };
+    const labels: Record<string, string> = { alpaca: 'Alpaca (US stocks, crypto)', finnhub: 'Finnhub (live trades, logos)', yahoo: 'Yahoo Finance (indices, futures, FX)', coinbase: 'Coinbase (crypto)', energycharts: 'Energy-Charts (Belgian power)', rates: 'FRED · Bundesbank (bond yields)' };
     const { bridges } = await api<{ bridges: Record<string, { configured: boolean; healthy: boolean }> }>('/api/status');
     $('bridges').replaceChildren(
         ...Object.entries(bridges).map(([id, s]) => {

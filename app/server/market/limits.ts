@@ -215,12 +215,21 @@ function headerNum(res: Response, name: string): number | undefined {
     return Number.isFinite(n) ? n : undefined;
 }
 
-export async function fetchJson<T>(url: string, opts: FetchOptions = {}): Promise<T> {
+export function fetchJson<T>(url: string, opts: FetchOptions = {}): Promise<T> {
+    return fetchBody(url, { ...opts, headers: { Accept: 'application/json', ...opts.headers } }, (res) => res.json() as Promise<T>);
+}
+
+/** {@link fetchJson} for a plain-text body (CSV statistics feeds). */
+export function fetchText(url: string, opts: FetchOptions = {}): Promise<string> {
+    return fetchBody(url, opts, (res) => res.text());
+}
+
+async function fetchBody<T>(url: string, opts: FetchOptions, read: (res: Response) => Promise<T>): Promise<T> {
     const retries = opts.retries ?? 2;
     const tag = opts.tag ?? 'request';
     for (let attempt = 0; ; attempt++) {
         const t0 = performance.now();
-        const res = await fetch(url, { headers: { Accept: 'application/json', ...opts.headers }, signal: AbortSignal.timeout(opts.timeoutMs ?? 15_000) }).catch((err: unknown) => {
+        const res = await fetch(url, { headers: opts.headers, signal: AbortSignal.timeout(opts.timeoutMs ?? 15_000) }).catch((err: unknown) => {
             if (opts.bridge) metrics.record({ bridge: opts.bridge, tag, ms: performance.now() - t0, status: 0, error: `network: ${(err as Error).message}` });
             throw new UpstreamError(`network error: ${(err as Error).message}`);
         });
@@ -249,6 +258,6 @@ export async function fetchJson<T>(url: string, opts: FetchOptions = {}): Promis
             const ra = Number(res.headers.get('retry-after'));
             throw new UpstreamError(`HTTP ${res.status}: ${body.slice(0, 200)}`, res.status, res.status === 429 && Number.isFinite(ra) && ra > 0 ? ra * 1000 : undefined);
         }
-        return (await res.json()) as T;
+        return read(res);
     }
 }

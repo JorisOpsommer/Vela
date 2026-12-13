@@ -13,6 +13,7 @@ import { AlpacaBridge } from './market/bridges/alpaca';
 import { FinnhubBridge } from './market/bridges/finnhub';
 import { YahooBridge } from './market/bridges/yahoo';
 import { EnergyChartsBridge } from './market/bridges/energycharts';
+import { RatesBridge } from './market/bridges/rates';
 import { CoinbaseBridge } from './market/bridges/coinbase';
 import { RelatedMap } from './analytics/related';
 import { CacheStore } from './market/cache-store';
@@ -58,6 +59,7 @@ export function createServices(config: AppConfig, log: Log): Services {
         yahoo: new YahooBridge(),
         energycharts: new EnergyChartsBridge(path.join(config.dataDir, 'cache', 'energy')),
         coinbase: new CoinbaseBridge(),
+        rates: new RatesBridge(),
     });
 
     // The trade stream carries the watchlist plus whatever charts are open (plan cap: 50).

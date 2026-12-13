@@ -12,6 +12,7 @@ const PUBLISHED_LIMITS: Record<string, { perMinute: number | null; note: string 
     yahoo: { perMinute: null, note: 'Unofficial endpoint — no published limit' },
     energycharts: { perMinute: null, note: 'Public API — no published limit' },
     coinbase: { perMinute: 600, note: 'Public market data: ~10 requests/s' },
+    rates: { perMinute: null, note: 'Public statistics APIs — no published limit' },
 };
 
 function isValidZone(tz: string): boolean {

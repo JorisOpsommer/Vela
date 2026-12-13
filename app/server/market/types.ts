@@ -5,9 +5,9 @@ import type { Timeframe } from './timeframes';
 
 export type { OHLCV };
 
-export type AssetClass = 'stock' | 'etf' | 'crypto' | 'index' | 'forex' | 'futures' | 'power';
+export type AssetClass = 'stock' | 'etf' | 'crypto' | 'index' | 'forex' | 'futures' | 'power' | 'bond';
 
-export type BridgeId = 'alpaca' | 'finnhub' | 'yahoo' | 'energycharts' | 'coinbase';
+export type BridgeId = 'alpaca' | 'finnhub' | 'yahoo' | 'energycharts' | 'coinbase' | 'rates';
 
 /** One way to fetch a catalog symbol: which bridge, and that bridge's own ticker. */
 export interface SourceRef {

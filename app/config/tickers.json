@@ -26,11 +26,14 @@
     "ETHUSD": { "name": "Ethereum / U.S. Dollar", "class": "crypto", "prefix": "CRYPTO", "coinbase": "ETH-USD", "alpaca": "ETH/USD", "currency": "USD", "timezone": "Etc/UTC", "session": "24x7" },
     "ETHBTC": { "name": "Ethereum / Bitcoin", "class": "crypto", "prefix": "CRYPTO", "coinbase": "ETH-BTC", "alpaca": "ETH/BTC", "currency": "BTC", "timezone": "Etc/UTC", "session": "24x7", "decimals": 6 },
     "SOLUSD": { "name": "Solana / U.S. Dollar", "class": "crypto", "prefix": "CRYPTO", "coinbase": "SOL-USD", "alpaca": "SOL/USD", "currency": "USD", "timezone": "Etc/UTC", "session": "24x7" },
+    "VETUSD": { "name": "VeChain / U.S. Dollar", "class": "crypto", "prefix": "CRYPTO", "coinbase": "VET-USD", "currency": "USD", "timezone": "Etc/UTC", "session": "24x7", "decimals": 6 },
     "BRENT": { "name": "Brent Crude Oil Futures", "class": "futures", "prefix": "NYMEX", "yahoo": "BZ=F", "currency": "USD", "timezone": "America/New_York", "session": "24x7", "delayMinutes": 10 },
     "WTI": { "name": "WTI Crude Oil Futures", "class": "futures", "prefix": "NYMEX", "yahoo": "CL=F", "currency": "USD", "timezone": "America/New_York", "session": "24x7", "delayMinutes": 10 },
     "TTF": { "name": "Dutch TTF Natural Gas Futures (EUR/MWh)", "class": "futures", "prefix": "ICE", "yahoo": "TTF=F", "currency": "EUR", "timezone": "Europe/Amsterdam", "session": "24x7", "delayMinutes": 10 },
     "NATGAS": { "name": "Henry Hub Natural Gas Futures", "class": "futures", "prefix": "NYMEX", "yahoo": "NG=F", "currency": "USD", "timezone": "America/New_York", "session": "24x7", "delayMinutes": 10 },
     "GOLD": { "name": "Gold Futures", "class": "futures", "prefix": "COMEX", "yahoo": "GC=F", "currency": "USD", "timezone": "America/New_York", "session": "24x7", "delayMinutes": 10 },
-    "BELPEX": { "name": "Belgium Day-Ahead Power Price (EUR/MWh)", "class": "power", "prefix": "EPEX", "energycharts": "BE", "currency": "EUR", "timezone": "Europe/Brussels", "session": "24x7", "decimals": 2 }
+    "BELPEX": { "name": "Belgium Day-Ahead Power Price (EUR/MWh)", "class": "power", "prefix": "EPEX", "energycharts": "BE", "currency": "EUR", "timezone": "Europe/Brussels", "session": "24x7", "decimals": 2 },
+    "US20Y": { "name": "U.S. 20-Year Treasury Yield (%)", "class": "bond", "prefix": "BOND", "rates": "fred:DGS20", "currency": "USD", "timezone": "America/New_York", "session": "24x7", "decimals": 2 },
+    "DE20Y": { "name": "Germany 20-Year Bund Yield (%)", "class": "bond", "prefix": "BOND", "rates": "bundesbank:BBSIS/D.I.ZST.ZI.EUR.S1311.B.A604.R20XX.R.A.A._Z._Z.A", "currency": "EUR", "timezone": "Europe/Berlin", "session": "24x7", "decimals": 2 }
   }
 }

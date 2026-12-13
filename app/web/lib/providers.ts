@@ -6,6 +6,7 @@ export const PROVIDERS: Record<string, { name: string; role: string }> = {
     yahoo: { name: 'Yahoo Finance', role: 'Indices · futures · FX' },
     energycharts: { name: 'Energy-Charts', role: 'Belgian day-ahead power · Fraunhofer ISE, CC BY 4.0' },
     coinbase: { name: 'Coinbase', role: 'Crypto candles & stream' },
+    rates: { name: 'FRED · Bundesbank', role: 'Daily government bond yields' },
 };
 
 export function providerName(id: string): string {

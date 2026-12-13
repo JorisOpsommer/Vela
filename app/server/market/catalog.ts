@@ -1,4 +1,4 @@
-// The symbol catalog: configured instruments (indices, futures, FX, crypto, power) from
+// The symbol catalog: configured instruments (indices, futures, FX, crypto, power, bond yields) from
 // tickers.json, plus every US-listed equity from the broker's asset list. Each entry says
 // which bridges can serve it, in fallback order.
 import fs from 'node:fs';
@@ -20,6 +20,8 @@ interface InstrumentSpec {
     coinbase?: string;
     alpaca?: string;
     energycharts?: string;
+    /** `fred:SERIES` or `bundesbank:FLOW/KEY`: a daily statistics series. */
+    rates?: string;
     finnhubLive?: string;
     usCalendar?: boolean;
 }
@@ -80,6 +82,7 @@ function instrumentEntry(symbol: string, spec: InstrumentSpec, has: { alpaca: bo
     if (spec.alpaca && has.alpaca) sources.push({ bridge: 'alpaca', ticker: spec.alpaca });
     if (spec.yahoo) sources.push({ bridge: 'yahoo', ticker: spec.yahoo });
     if (spec.energycharts) sources.push({ bridge: 'energycharts', ticker: spec.energycharts });
+    if (spec.rates) sources.push({ bridge: 'rates', ticker: spec.rates });
     return {
         symbol,
         name: spec.name,

@@ -15,6 +15,9 @@ All notable changes to Vela, newest first.
 - **The watchlist shows prices the moment it opens.** In the self-hosted app, the watchlist paints the prices from your last visit as soon as it appears, greyed out like any cached price, instead of waiting for the server. Fresher prices replace them as they arrive, first the server's cached ones, then the live ones.
 - **The address bar names the chart on show.** In the self-hosted app, the address now carries the active chart's symbol and timeframe, such as `/?symbol=NVDA&tf=D`, and follows every switch. Reloading the page, or opening the same address elsewhere, opens that chart.
 - **The self-hosted app backs up its accounts every day.** Once a day the app saves a copy of its account database (users, watchlists, layouts and drawings) in the data volume and keeps the last seven, so a bad change or a broken update can be rolled back. The setup guide explains how to restore one, and why to copy them off the machine too.
+- **Government bond yields in the watchlist.** In the self-hosted app, `US20Y` and `DE20Y` chart the
+  20-year US Treasury and German Bund yields from the official daily statistics, one closing value
+  per business day, on daily, weekly and monthly charts. VeChain (`VETUSD`) joins the crypto symbols.
 - **Untouched drawings lock themselves.** In the self-hosted app, a drawing left alone for a
   minute locks, so a stray drag cannot move it or delete it. Click a locked drawing and its
   toolbar offers only an **Unlock** control; once unlocked it can be edited and deleted again.

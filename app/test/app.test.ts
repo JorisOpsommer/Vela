@@ -245,7 +245,7 @@ describe('signed-in API', () => {
         expect((await app.inject({ url: '/api/analytics/me', headers: { cookie: r.cookie } })).json().totals.opens).toBe(0);
         const stats = await app.inject({ url: '/api/insights/providers', headers: { cookie: a.cookie } });
         expect(stats.statusCode).toBe(200);
-        expect(stats.json().bridges.map((b: { id: string }) => b.id)).toEqual(['alpaca', 'finnhub', 'yahoo', 'energycharts', 'coinbase']);
+        expect(stats.json().bridges.map((b: { id: string }) => b.id)).toEqual(['alpaca', 'finnhub', 'yahoo', 'energycharts', 'coinbase', 'rates']);
         expect((await app.inject({ url: '/api/insights/providers' })).statusCode).toBe(401);
     });
 

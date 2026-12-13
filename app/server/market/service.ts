@@ -41,6 +41,7 @@ export interface Bridges {
     yahoo?: Bridge;
     energycharts?: Bridge;
     coinbase?: CoinbaseBridge;
+    rates?: Bridge;
 }
 
 export class MarketService {
@@ -76,7 +77,7 @@ export class MarketService {
     }
 
     status(): Record<string, { configured: boolean; healthy: boolean }> {
-        const ids: BridgeId[] = ['alpaca', 'finnhub', 'yahoo', 'energycharts', 'coinbase'];
+        const ids: BridgeId[] = ['alpaca', 'finnhub', 'yahoo', 'energycharts', 'coinbase', 'rates'];
         return Object.fromEntries(ids.map((id) => [id, { configured: !!this.bridges[id], healthy: this.healthy(id) }]));
     }
 
@@ -94,7 +95,7 @@ export class MarketService {
         // Prefer healthy bridges, but never give up while an untried one remains.
         const ordered = [...candidates.filter((s) => this.healthy(s.bridge)), ...candidates.filter((s) => !this.healthy(s.bridge))].filter((s) => this.bridge(s.bridge)!.supports(tf, entry));
         if (ordered.length === 0) {
-            const min = entry.class === 'power' ? ' Day-ahead power prices start at 15 minutes.' : '';
+            const min = entry.class === 'power' ? ' Day-ahead power prices start at 15 minutes.' : entry.class === 'bond' ? ' Bond yields start at 1 day.' : '';
             throw new UpstreamError(`${entry.symbol} is not available at the ${tfRaw} timeframe.${min}`, 400);
         }
         for (const src of ordered) {

@@ -3,9 +3,9 @@
 // In memory, since process start — a restart begins a fresh window.
 import { activity, caller } from './background';
 
-export type MetricBridge = 'alpaca' | 'finnhub' | 'yahoo' | 'energycharts' | 'coinbase';
+export type MetricBridge = 'alpaca' | 'finnhub' | 'yahoo' | 'energycharts' | 'coinbase' | 'rates';
 
-export const METRIC_BRIDGES: MetricBridge[] = ['alpaca', 'finnhub', 'yahoo', 'energycharts', 'coinbase'];
+export const METRIC_BRIDGES: MetricBridge[] = ['alpaca', 'finnhub', 'yahoo', 'energycharts', 'coinbase', 'rates'];
 
 export interface CallRecord {
     bridge: MetricBridge;

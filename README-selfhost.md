@@ -8,7 +8,7 @@ providers while keeping your API keys on the server.
 ```
 browser ──HTTPS──► your reverse proxy / tunnel ──HTTP──► app (Node, port 8080)
                                                          ├─ SQLite: accounts, sessions, layouts, activity
-                                                         └─ bridges: Alpaca · Finnhub · Yahoo · Coinbase · Energy-Charts
+                                                         └─ bridges: Alpaca · Finnhub · Yahoo · Coinbase · Energy-Charts · FRED · Bundesbank
 ```
 
 Besides the charts, the app has two extra pages: **Insights** (your most-opened symbols,
@@ -25,8 +25,9 @@ updates merge cleanly.
 | Alpaca (Basic) | yes | US stocks and ETFs (history from the consolidated tape, newest 15 min from IEX), US crypto fallback, exchange calendar, the list of ~13,000 US equities for search with their margin and borrow terms, option chains for the **Options** page (open interest, and quotes, greeks and implied volatility from the indicative feed) | 200 requests/min |
 | Finnhub (free) | yes | Real-time trade stream for the watchlist and open charts (US stocks, EUR/USD), company logos, fallback quotes | 60 requests/min, 50 streamed symbols. The free plan has no historical bars. |
 | Yahoo Finance chart endpoint | no | Indices (Dow, Nasdaq 100, DAX, Nikkei, VIX, DXY), futures (Brent, WTI, TTF gas), EUR/USD, fallback for stocks | Unofficial: it can change without notice. Answers are cached. |
-| Coinbase | no | BTC/USD, ETH/USD, ETH/BTC history and live stream | Public market data |
+| Coinbase | no | BTC/USD, ETH/USD, SOL/USD, VET/USD, ETH/BTC history and live stream | Public market data |
 | Energy-Charts (Fraunhofer ISE) | no | Belgian day-ahead power price (Belpex), 15-minute slots, including tomorrow once published | CC BY 4.0. The app shows the credit. |
+| FRED (St. Louis Fed), Deutsche Bundesbank | no | Daily 20-year government bond yields: US Treasury (`US20Y`) and German Bund (`DE20Y`, from the Bundesbank's yield curve). One closing value per business day, so charts start at 1D. | Public statistics APIs. A day's yield appears the next business day. |
 
 Each symbol lists its sources in order. When one fails, the next takes over, and a source
 that keeps failing is skipped for a minute. Every source has its own request budget, and
